@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Travel journal</title>
+  <meta name="color-scheme" content="light only">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 38'%3E%3Cpath d='M15 36s11.5-12 11.5-21A11.5 11.5 0 0 0 3.5 15c0 9 11.5 21 11.5 21z' fill='%23e2483d' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='15' cy='15' r='4.2' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sheet" aria-label="Journal">
+      <header class="sheet-head">
+        <h1 class="wordmark">
+          <button type="button" class="wordmark-btn" id="home">
+            <svg class="plane" viewBox="0 0 64 36" aria-hidden="true">
+              <path class="plane-trail" d="M2 30c8 2 14-4 10-8s-10 2-4 6 18 2 26-8"/>
+              <path class="plane-body" d="M36 18 61 6 48 31l-5-9-7-4z"/>
+              <path class="plane-fold" d="m43 22 18-16"/>
+            </svg>
+            Travel journal
+          </button>
+        </h1>
+        <div class="search" id="global-search">
+          <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+          <input type="search" placeholder="Search a city or country" autocomplete="off" spellcheck="false"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="global-results" aria-label="Search a city or country">
+          <kbd class="search-key" aria-hidden="true">/</kbd>
+          <div class="results" id="global-results" role="listbox" hidden></div>
+        </div>
+      </header>
+
+      <div class="sheet-body" id="view"></div>
+
+      <footer class="sheet-foot">
+        <span class="foot-note">Saved in this browser</span>
+        <span class="foot-actions">
+          <button type="button" class="text-btn" id="export">Export</button>
+          <button type="button" class="text-btn" id="import">Import</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </span>
+      </footer>
+    </aside>
+
+    <main class="map-wrap" id="map-wrap">
+      <div id="map" aria-label="World map. Drag to move, scroll to zoom, click a country to open it."></div>
+      <div class="overlay" id="overlay"></div>
+      <div class="grain" aria-hidden="true"></div>
+
+      <div class="map-controls" role="group" aria-label="Map zoom">
+        <button type="button" class="icon-btn" id="zoom-in" aria-label="Zoom in">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5c.2 3.7 0 7.3-.1 11M4.5 10.2c3.7-.3 7.4-.2 11 0"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="zoom-out" aria-label="Zoom out">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.2c3.7-.3 7.4-.2 11 0"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="zoom-reset" aria-label="Show whole world">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.4c3.8-.1 6.7 2.9 6.6 6.6-.1 3.7-3 6.6-6.7 6.6S3.3 13.6 3.4 9.9C3.5 6.5 6.2 3.6 10.3 3.7"/><path d="M3.6 10.1c4.3-.4 8.6-.3 12.9 0M10 3.6c-2.4 2.3-2.4 10.6 0 13M10 3.6c2.4 2.3 2.4 10.6 0 13"/></svg>
+        </button>
+      </div>
+
+      <ul class="legend" aria-label="Legend">
+        <li><span class="key key-country" aria-hidden="true"></span>Visited country</li>
+        <li>
+          <svg class="key-pin" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 36s11.5-12 11.5-21A11.5 11.5 0 0 0 3.5 15c0 9 11.5 21 11.5 21z"/><circle cx="15" cy="15" r="4.2"/></svg>
+          Visited city
+        </li>
+        <li><span class="key key-city" aria-hidden="true"></span>City</li>
+      </ul>
+
+      <div class="tooltip" id="tooltip" hidden></div>
+      <div class="popover" id="popover" role="dialog" hidden></div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+  <script src="data/world.js"></script>
+  <script src="data/countries.js"></script>
+  <script src="data/cities.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/places.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
