@@ -11,7 +11,8 @@
 </head>
 <body>
   <div class="app">
-    <aside class="sheet" aria-label="Journal">
+    <aside class="sheet" id="sheet" aria-label="Journal">
+      <button type="button" class="sheet-grip" id="sheet-grip" aria-controls="view" aria-expanded="false" aria-label="Show more of the journal"><span></span></button>
       <header class="sheet-head">
         <h1 class="wordmark">
           <button type="button" class="wordmark-btn" id="home">
@@ -62,10 +63,15 @@
       </div>
 
       <ul class="legend" aria-label="Legend">
-        <li><span class="key key-country" aria-hidden="true"></span>Visited country</li>
         <li>
-          <svg class="key-pin" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 36s11.5-12 11.5-21A11.5 11.5 0 0 0 3.5 15c0 9 11.5 21 11.5 21z"/><circle cx="15" cy="15" r="4.2"/></svg>
-          Visited city
+          <span class="key key-country key-visited" aria-hidden="true"></span>
+          <svg class="key-pin key-pin-visited" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 36s11.5-12 11.5-21A11.5 11.5 0 0 0 3.5 15c0 9 11.5 21 11.5 21z"/><circle cx="15" cy="15" r="4.2"/></svg>
+          Visited
+        </li>
+        <li>
+          <span class="key key-country key-want" aria-hidden="true"></span>
+          <svg class="key-pin key-pin-want" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 36s11.5-12 11.5-21A11.5 11.5 0 0 0 3.5 15c0 9 11.5 21 11.5 21z"/><circle cx="15" cy="15" r="4.2"/></svg>
+          Want to visit
         </li>
         <li><span class="key key-city" aria-hidden="true"></span>City</li>
       </ul>
@@ -86,7 +92,9 @@
   <script src="js/places.js"></script>
   <script src="js/map.js"></script>
   <script src="js/search.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/panel.js"></script>
+  <script src="js/sheet.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

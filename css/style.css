@@ -81,11 +81,9 @@
   --sticky: #fff0a3;
   --tape-a: rgb(244 143 152 / 0.6);
   --tape-b: rgb(255 255 255 / 0.45);
-  --tint-1: #ffcfa8;
-  --tint-2: #bfe6c4;
-  --tint-3: #fbe38e;
-  --tint-4: #d9cbf2;
-  --tint-5: #f9c3d0;
+  --visited: #ffc69e;    /* visited countries */
+  --want: #d8cdf5;       /* want-to-visit countries */
+  --violet: #7a5cd0;     /* want-to-visit pins */
 
   --font: 'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
@@ -173,6 +171,10 @@ button {
   background-size: 20px 20px;
   background-position: 10px 10px;
   box-shadow: 1px 0 0 rgb(70 50 30 / 0.12), 6px 0 18px -10px rgb(70 50 30 / 0.4);
+}
+
+.sheet-grip {
+  display: none;
 }
 
 /* Spiral binding along the page edge */
@@ -403,6 +405,16 @@ button {
   transform: rotate(-6deg);
 }
 
+.result-mark.is-city.is-want {
+  border-color: var(--violet);
+  background: var(--violet);
+}
+
+.result-mark.is-country.is-want {
+  border-color: var(--violet);
+  background: var(--want);
+}
+
 .result-mark.is-city.is-visited {
   border-color: var(--cherry);
   background: var(--cherry);
@@ -410,7 +422,7 @@ button {
 
 .result-mark.is-country.is-visited {
   border-color: var(--pencil);
-  background: var(--tint-2);
+  background: var(--visited);
 }
 
 .results-group,
@@ -567,6 +579,14 @@ button {
   margin-bottom: 10px;
 }
 
+.group-want .group-name {
+  background: linear-gradient(transparent 52%, rgb(216 205 245 / 0.95) 52%, rgb(216 205 245 / 0.95) 88%, transparent 88%);
+}
+
+.stats-list .is-want b {
+  color: var(--violet);
+}
+
 .group-count {
   font-size: 0.8125rem;
   color: var(--muted);
@@ -720,55 +740,36 @@ button {
   }
 }
 
+.want-sticker {
+  position: absolute;
+  top: 10px;
+  right: 6px;
+  width: 84px;
+  height: 84px;
+  transform: rotate(10deg);
+  filter: drop-shadow(0 2px 3px rgb(70 50 30 / 0.3));
+  animation: stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.want-sticker svg {
+  width: 100%;
+  height: 100%;
+}
+
+.want-sticker path {
+  fill: var(--want);
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 .status {
   margin-bottom: 28px;
 }
 
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.check:disabled {
-  cursor: default;
-}
-
-.check-box {
-  width: 28px;
-  height: 28px;
-  overflow: visible;
-}
-
-.check-frame {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-}
-
-.check-mark {
-  fill: none;
-  stroke: var(--cherry);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 30;
-  stroke-dashoffset: 30;
-  transition: stroke-dashoffset 0.3s ease-out;
-}
-
-.check[aria-checked='true'] .check-mark {
-  stroke-dashoffset: 0;
-}
-
-.check-label {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1;
+.status .hint {
+  margin-top: 10px;
 }
 
 .hint {
@@ -782,9 +783,8 @@ button {
   margin-bottom: 28px;
 }
 
-.block .rows + .search,
-.block p + .search {
-  margin-top: 14px;
+.block .rows + .search {
+  margin-top: 12px;
 }
 
 .search-inline input {
@@ -827,6 +827,11 @@ button {
   fill: var(--cherry);
   stroke: #fff;
   stroke-width: 2.6;
+}
+
+.city-row.is-want .row-pin path,
+.key-pin-want path {
+  fill: var(--violet);
 }
 
 .row-pin circle,
@@ -955,6 +960,10 @@ button {
   fill: #fff;
 }
 
+.marker-want .pin path {
+  fill: var(--violet);
+}
+
 .marker-focus .pin path {
   fill: #fff;
   stroke: var(--cherry);
@@ -1038,6 +1047,10 @@ button {
   pointer-events: none;
 }
 
+.country-label.is-want {
+  color: rgb(70 50 130 / 0.75);
+}
+
 .country-label.is-visited {
   color: rgb(45 43 51 / 0.8);
   text-shadow: none;
@@ -1116,12 +1129,18 @@ button {
 }
 
 .key-country {
-  width: 18px;
+  width: 16px;
   height: 12px;
   border: 1.3px solid var(--pencil);
   border-radius: 3px 2px 4px 2px;
-  background: repeating-linear-gradient(-45deg, rgb(70 60 50 / 0.18) 0 1.4px, transparent 1.4px 4px),
-    linear-gradient(90deg, var(--tint-1) 0 33%, var(--tint-2) 33% 66%, var(--tint-4) 66%);
+}
+
+.key-visited {
+  background: repeating-linear-gradient(-45deg, rgb(70 60 50 / 0.2) 0 1.4px, transparent 1.4px 4px), var(--visited);
+}
+
+.key-want {
+  background: var(--want);
 }
 
 .key-pin {
@@ -1173,7 +1192,8 @@ button {
   top: 0;
   left: 0;
   z-index: 5;
-  width: 250px;
+  width: 290px;
+  max-width: calc(100% - 20px);
   padding: 20px 18px 18px;
   border-radius: 3px;
   background: var(--paper);
@@ -1242,59 +1262,80 @@ button {
   text-decoration-color: var(--cherry);
 }
 
-.pop-actions {
+.pop-title .pop-flag {
+  margin-right: 8px;
+  font-size: 1.15rem;
+}
+
+.pop-links {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 0.8125rem;
+}
+
+.only-phone {
+  display: none;
+}
+
+/* Visited / Want to visit buttons */
+
+.toggles {
+  display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.pop-status {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--cherry);
-  rotate: -4deg;
-}
-
-.pop-status::before {
-  content: '✓ ';
-}
-
-.btn {
-  height: 38px;
-  padding: 0 16px;
-  border-radius: var(--wobble);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.btn-primary {
-  width: 100%;
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 11px;
   border: 1.6px solid var(--ink);
-  background: var(--cherry);
-  color: #fff;
+  border-radius: var(--wobble);
+  background: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
   box-shadow: var(--pop);
 }
 
-.btn-primary:hover {
-  background: #d23a30;
+.toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.btn-primary:active {
+.toggle:hover:not([aria-pressed="true"]) {
+  background: var(--highlight);
+}
+
+.toggle:active {
   translate: 1px 1px;
   box-shadow: none;
 }
 
-.btn-quiet {
-  border: 1.5px solid var(--faint);
-  background: none;
-  color: var(--muted);
+.toggle-visited[aria-pressed='true'] {
+  background: var(--visited);
 }
 
-.btn-quiet:hover {
-  color: var(--ink);
-  border-color: var(--ink);
+.toggle-visited[aria-pressed='true'] svg {
+  stroke: var(--cherry);
+  stroke-width: 2.6;
+}
+
+.toggle-want[aria-pressed='true'] {
+  background: var(--want);
+}
+
+.toggle-want[aria-pressed='true'] svg {
+  fill: var(--violet);
+  stroke: var(--violet);
 }
 
 .toast {
@@ -1333,27 +1374,86 @@ button {
   text-underline-offset: 4px;
 }
 
-/* Small screens: map on top, journal below */
+/* Phones: full-screen map, journal as a sheet on top with two positions */
 
 @media (max-width: 760px) {
   :root {
     --sheet-pad: 18px;
   }
 
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .app {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-    height: auto;
-    min-height: 100dvh;
+    display: block;
+    height: 100dvh;
   }
 
   .map-wrap {
-    order: -1;
-    height: 62vh;
+    position: fixed;
+    inset: 0;
   }
 
   .sheet {
-    box-shadow: 0 -1px 0 rgb(70 50 30 / 0.12);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    height: 90dvh;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -2px 0 rgb(70 50 30 / 0.06), 0 -10px 28px -10px rgb(70 50 30 / 0.45);
+    transform: translateY(var(--lowered-y, 60dvh));
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+
+  .sheet.is-raised {
+    transform: translateY(0);
+  }
+
+  .sheet.is-dragging {
+    transition: none;
+  }
+
+  .sheet-grip {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: none;
+    flex: none;
+    touch-action: none;
+  }
+
+  .sheet-grip span {
+    width: 44px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--faint);
+  }
+
+  .sheet-head {
+    padding-top: 2px;
+    touch-action: none;
+  }
+
+  .wordmark {
+    display: none;
+  }
+
+  .sheet-body {
+    overscroll-behavior: contain;
+  }
+
+  .sheet:not(.is-raised) .sheet-body {
+    overflow: hidden;
+    touch-action: none;
   }
 
   .sheet::after,
@@ -1362,13 +1462,19 @@ button {
     display: none;
   }
 
-  .sheet-body {
-    overflow: visible;
-  }
-
   .map-controls {
     top: 12px;
     right: 12px;
+  }
+
+  .toast {
+    top: 14px;
+    bottom: auto;
+    max-width: calc(100% - 90px);
+  }
+
+  .only-phone {
+    display: inline;
   }
 }
 
@@ -1379,4 +1485,16 @@ button {
     animation: none !important;
     transition-duration: 0s !important;
   }
+}
+
+/* Cards are narrower than the journal page: slightly smaller buttons. */
+.popover .toggles {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.popover .toggle {
+  height: 34px;
+  padding: 0 11px 0 9px;
+  font-size: 0.78rem;
 }

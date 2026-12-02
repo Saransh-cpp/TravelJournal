@@ -99,20 +99,21 @@
       row.setAttribute('role', 'option');
       const mark = el('span', 'result-mark');
       const text = el('span', 'result-text');
+      const said = { visited: 'visited', want: 'want to visit' };
       if (item.kind === 'country') {
         const c = item.country;
-        const visited = store.isVisited(c.cc);
+        const status = store.countryStatus(c.cc);
         mark.classList.add('is-country');
-        mark.classList.toggle('is-visited', visited);
-        text.append(el('span', 'result-name', c.name), el('span', 'result-meta', visited ? 'Country, visited' : 'Country'));
+        if (status) mark.classList.add(`is-${status}`);
+        text.append(el('span', 'result-name', c.name), el('span', 'result-meta', status ? `Country, ${said[status]}` : 'Country'));
       } else {
         const c = item.city;
-        const visited = store.hasCity(c.id);
+        const status = store.cityStatus(c.id);
         mark.classList.add('is-city');
-        mark.classList.toggle('is-visited', visited);
+        if (status) mark.classList.add(`is-${status}`);
         const where = [c.region, scope() ? '' : places.countryName(c.cc)].filter(Boolean).join(', ');
         text.append(el('span', 'result-name', c.name), el('span', 'result-meta', where));
-        if (visited) text.append(el('span', 'visually-hidden', ', visited'));
+        if (status) text.append(el('span', 'visually-hidden', `, ${said[status]}`));
       }
       row.append(mark, text);
       row.addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus in the input

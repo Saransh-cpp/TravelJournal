@@ -1,13 +1,14 @@
 /*
  * The world map, drawn with MapLibre GL: a slippy Mercator map that wraps
- * sideways forever, styled like a sketchbook page. Countries are coloured in
- * with marker tints once visited. City pins and labels are HTML in an overlay,
- * so they can look like stickers and handwriting.
+ * sideways forever, styled like a sketchbook page. Visited countries are
+ * colored in with pencil hatching; want-to-visit countries get a second, plain
+ * color. City pins and labels are HTML in an overlay so they can look
+ * like stickers.
  *
  * What shows when:
- *   world view      coloured-in countries only
- *   zoomed in       country names, the biggest cities, and pins for visited cities
- *   country picked  its visited-city pins and its biggest cities, at any zoom
+ *   world view      colored-in countries only
+ *   zoomed in       country names, the biggest cities, and pins for your cities
+ *   country picked  its pins and its biggest cities, at any zoom
  */
 (function () {
   const TJ = (window.TJ = window.TJ || {});
@@ -19,9 +20,10 @@
     paper: '#fffcf5',
     pencil: '#5e5a52',
     ink: '#2d2b33',
-    tints: ['#ffcfa8', '#bfe6c4', '#fbe38e', '#d9cbf2', '#f9c3d0'],
+    visited: '#ffc69e',
+    want: '#d8cdf5',
   };
-  const SHOW_CITIES_ZOOM = 3.4; // big cities and visited pins appear past this
+  const SHOW_CITIES_ZOOM = 3.4; // big cities and your pins appear past this
   const SHOW_COUNTRY_NAMES_ZOOM = 2.2;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -34,41 +36,17 @@
   const world = window.TJ_WORLD;
   const obj = world.objects.countries;
   const shapes = topojson.feature(world, obj).features;
-  const tintOf = colourCountries(obj);
   const countryFC = {
     type: 'FeatureCollection',
     features: shapes.map((f) => ({
       type: 'Feature',
-      properties: { cc: f.id || '', tint: tintOf.get(f.id) || 0 },
+      properties: { cc: f.id || '' },
       geometry: flatGeometry(f.geometry),
     })),
   };
   const coastFC = lines(topojson.mesh(world, obj, (a, b) => a === b));
   const borderFC = lines(topojson.mesh(world, obj, (a, b) => a !== b && a.id !== b.id));
   window.TJ_WORLD = null;
-
-  // Give neighbouring countries different marker colours (greedy colouring).
-  function colourCountries(o) {
-    const neighbours = topojson.neighbors(o.geometries);
-    const adj = new Map();
-    o.geometries.forEach((g, i) => {
-      if (!g.id) return;
-      if (!adj.has(g.id)) adj.set(g.id, new Set());
-      for (const j of neighbours[i]) {
-        const other = o.geometries[j].id;
-        if (other && other !== g.id) adj.get(g.id).add(other);
-      }
-    });
-    const order = [...adj.keys()].sort((a, b) => adj.get(b).size - adj.get(a).size || a.localeCompare(b));
-    const tint = new Map();
-    for (const cc of order) {
-      const used = new Set([...adj.get(cc)].map((n) => tint.get(n)));
-      let t = (cc.charCodeAt(0) + cc.charCodeAt(1)) % C.tints.length;
-      for (let k = 0; k < C.tints.length && used.has(t); k++) t = (t + 1) % C.tints.length;
-      tint.set(cc, t);
-    }
-    return tint;
-  }
 
   // The shapes are drawn on a sphere, so a few (Russia, Fiji, Antarctica)
   // jump from +180 to -180 longitude. A flat map needs them continuous: keep
@@ -187,6 +165,7 @@
   let selected = null;
   let focus = null;
   let hovered = null;
+  let inset = 0; // part of the map hidden under the phone sheet, in px
   const moveHooks = [];
 
   map.on('load', () => {
@@ -200,11 +179,9 @@
     map.addLayer({ id: 'ripple-outer', type: 'line', source: 'coast', paint: { 'line-color': C.ripple, 'line-width': zoomed(5, 26), 'line-opacity': 0.28, 'line-blur': zoomed(3, 10) } });
     map.addLayer({ id: 'ripple-inner', type: 'line', source: 'coast', paint: { 'line-color': C.ripple, 'line-width': zoomed(2, 8), 'line-opacity': 0.55, 'line-blur': 1 } });
     map.addLayer({ id: 'land', type: 'fill', source: 'countries', paint: { 'fill-color': C.paper } });
-    map.addLayer({
-      id: 'visited', type: 'fill', source: 'countries', filter: visitedFilter(),
-      paint: { 'fill-color': ['match', ['get', 'tint'], ...C.tints.flatMap((c, i) => [i, c]), C.tints[0]] },
-    });
-    map.addLayer({ id: 'visited-hatch', type: 'fill', source: 'countries', filter: visitedFilter(), paint: { 'fill-pattern': 'hatch' } });
+    map.addLayer({ id: 'want', type: 'fill', source: 'countries', filter: inList([]), paint: { 'fill-color': C.want } });
+    map.addLayer({ id: 'visited', type: 'fill', source: 'countries', filter: inList([]), paint: { 'fill-color': C.visited } });
+    map.addLayer({ id: 'visited-hatch', type: 'fill', source: 'countries', filter: inList([]), paint: { 'fill-pattern': 'hatch' } });
     map.addLayer({
       id: 'hover', type: 'fill', source: 'countries',
       paint: { 'fill-color': C.ink, 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.06, 0] },
@@ -218,6 +195,7 @@
 
     ready = true;
     fitMinZoom();
+    map.setPadding({ top: 0, left: 0, right: 0, bottom: inset });
     map.jumpTo({ center: [12, 28], zoom: homeZoom() });
     paint();
     drawSelected();
@@ -243,14 +221,17 @@
     return ctx.getImageData(0, 0, size, size);
   }
 
-  function visitedFilter() {
-    return ['in', ['get', 'cc'], ['literal', store.visitedCountries()]];
+  function inList(list) {
+    return ['in', ['get', 'cc'], ['literal', list]];
   }
 
   function paint() {
     if (!ready) return;
-    map.setFilter('visited', visitedFilter());
-    map.setFilter('visited-hatch', visitedFilter());
+    const visited = inList(store.visitedCountries());
+    const want = inList(store.wantCountries());
+    map.setFilter('visited', visited);
+    map.setFilter('visited-hatch', visited);
+    map.setFilter('want', want);
   }
 
   function drawSelected() {
@@ -263,8 +244,7 @@
 
   // Zoom limits: never zoom out so far that the world no longer fills the height.
   function fitMinZoom() {
-    const h = wrap.clientHeight;
-    map.setMinZoom(Math.max(0, Math.log2(h / 512)));
+    map.setMinZoom(Math.max(0, Math.log2(wrap.clientHeight / 512)));
   }
   function homeZoom() {
     return Math.max(map.getMinZoom(), Math.log2(wrap.clientWidth / 512) + 0.15);
@@ -274,36 +254,54 @@
     refresh();
   });
 
-  // Country hover and click
+  // Country hover (mouse only) and tap
+
+  // Taps on touch screens also send mouse events; only a real mouse hovers.
+  let pointerType = 'mouse';
+  wrap.addEventListener('pointerdown', (e) => (pointerType = e.pointerType), true);
+  wrap.addEventListener('pointermove', (e) => (pointerType = e.pointerType), true);
+
+  function setHover(cc) {
+    if (cc === hovered) return;
+    if (hovered) map.setFeatureState({ source: 'countries', id: hovered }, { hover: false });
+    hovered = cc;
+    if (hovered) map.setFeatureState({ source: 'countries', id: hovered }, { hover: true });
+    map.getCanvas().style.cursor = hovered ? 'pointer' : '';
+  }
 
   map.on('mousemove', (e) => {
     if (!ready) return;
-    const f = map.queryRenderedFeatures(e.point, { layers: ['land'] })[0];
-    const cc = f && f.properties.cc;
-    if (cc !== hovered) {
-      if (hovered) map.setFeatureState({ source: 'countries', id: hovered }, { hover: false });
-      hovered = cc || null;
-      if (hovered) map.setFeatureState({ source: 'countries', id: hovered }, { hover: true });
-      map.getCanvas().style.cursor = hovered ? 'pointer' : '';
+    if (pointerType !== 'mouse') {
+      setHover(null);
+      return hideTooltip();
     }
+    const f = map.queryRenderedFeatures(e.point, { layers: ['land'] })[0];
+    setHover((f && f.properties.cc) || null);
     if (!hovered) return hideTooltip();
-    const n = store.cityCount(hovered);
-    const status = store.isVisited(hovered) ? (n ? `Visited, ${n} ${n === 1 ? 'city' : 'cities'}` : 'Visited') : 'Not visited';
-    showTooltip(e.point, `${places.flag(hovered)} ${places.countryName(hovered)}`, status);
+    showTooltip(e.point, `${places.flag(hovered)} ${places.countryName(hovered)}`, statusText(hovered));
   });
   map.getCanvas().addEventListener('mouseleave', () => {
-    if (hovered) map.setFeatureState({ source: 'countries', id: hovered }, { hover: false });
-    hovered = null;
+    setHover(null);
     hideTooltip();
   });
   map.on('movestart', hideTooltip);
 
   map.on('click', (e) => {
+    hideTooltip();
     const f = map.queryRenderedFeatures(e.point, { layers: ['land'] })[0];
     const cc = f && f.properties.cc;
-    if (cc) TJ.app.selectCountry(cc, { zoom: true });
+    if (cc) TJ.app.openCountry(cc, [e.lngLat.lng, e.lngLat.lat]);
     else TJ.app.clearSelection();
   });
+
+  function statusText(cc) {
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const v = store.cityCount(cc, 'visited');
+    const w = store.cityCount(cc, 'want');
+    if (store.isVisited(cc)) return v ? `Visited, ${plural(v, 'city', 'cities')}` : 'Visited';
+    if (store.isWant(cc)) return w ? `Want to visit, ${plural(w, 'city', 'cities')}` : 'Want to visit';
+    return 'Not visited';
+  }
 
   function showTooltip(pt, title, detail) {
     tooltip.innerHTML = '';
@@ -350,23 +348,25 @@
     return it;
   }
 
+  // kind: 'visited' | 'want' (saved pins), 'focus' (searched, not saved), 'city'
   function cityMarker(city, kind) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = `marker marker-${kind}`;
-    if (kind === 'pin' || kind === 'focus') {
+    if (kind === 'city') {
+      el.innerHTML = '<svg class="ring" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2c3.4-.1 5.9 2.4 5.8 5.7-.1 3.3-2.6 5.9-5.9 5.9S2.1 11.3 2.2 8C2.3 4.9 4.7 2.3 8.3 2.6"/></svg>';
+    } else {
       const tilt = ((parseInt(city.id, 10) || 0) % 15) - 7;
       el.innerHTML =
         `<svg class="pin" viewBox="0 0 30 38" style="transform: rotate(${tilt}deg)" aria-hidden="true">` +
         '<path d="M15 36s11.5-12 11.5-21A11.5 11.5 0 0 0 3.5 15c0 9 11.5 21 11.5 21z"/><circle cx="15" cy="15" r="4.2"/></svg>';
-    } else {
-      el.innerHTML = '<svg class="ring" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2c3.4-.1 5.9 2.4 5.8 5.7-.1 3.3-2.6 5.9-5.9 5.9S2.1 11.3 2.2 8C2.3 4.9 4.7 2.3 8.3 2.6"/></svg>';
     }
     const label = document.createElement('span');
     label.className = 'marker-label';
     label.textContent = city.name;
     el.append(label);
-    el.setAttribute('aria-label', kind === 'pin' ? `${city.name}, visited` : city.name);
+    const status = kind === 'visited' ? ', visited' : kind === 'want' ? ', want to visit' : '';
+    el.setAttribute('aria-label', city.name + status);
     el.addEventListener('click', (e) => {
       e.stopPropagation();
       TJ.app.openCity(it.city);
@@ -415,21 +415,22 @@
     };
     for (const it of items.values()) it.seen = false;
 
-    // 1. Pins for visited cities.
+    // 1. Pins for your cities: visited first, then want to visit.
     const showAllPins = z >= SHOW_CITIES_ZOOM;
-    for (const c of store.cities()) {
+    const mine = [...store.cities('visited'), ...store.cities('want')];
+    for (const c of mine) {
       if (!showAllPins && c.cc !== selected) continue;
       const [x, y] = project(c.lon, c.lat);
       if (!inView(x, y)) continue;
       const b = labelBox(x, y, c.name, 13, 14);
-      const it = make(`pin:${c.id}`, () => cityMarker(c, 'pin'));
+      const it = make(`${c.status}:${c.id}`, () => cityMarker(c, c.status));
       it.city = c;
       it.label.hidden = !free(b);
       boxes.push(it.label.hidden ? { x0: x - 9, x1: x + 9, y0: y - 30, y1: y + 2 } : b);
     }
 
     // 2. A searched-for city that isn't saved yet.
-    if (focus && !store.hasCity(focus.id)) {
+    if (focus && !store.cityStatus(focus.id)) {
       const [x, y] = project(focus.lon, focus.lat);
       const it = make(`focus:${focus.id}`, () => cityMarker(focus, 'focus'));
       it.city = focus;
@@ -443,7 +444,7 @@
       const max = cc === selected ? Math.max(limit, 6) : limit;
       if (rank >= max) continue;
       const id = places.cityIds[i];
-      if (store.hasCity(id) || (focus && focus.id === id)) continue;
+      if (store.cityStatus(id) || (focus && focus.id === id)) continue;
       const [x, y] = project(places.cityLon[i], places.cityLat[i]);
       if (!inView(x, y)) continue;
       const name = places.cityName(i);
@@ -460,7 +461,7 @@
         const inf = c.onMap && info(c.cc);
         if (!inf) continue;
         const lat = inf.label[1];
-        const px = Math.sqrt(inf.area) * scale / Math.cos((lat * Math.PI) / 180);
+        const px = (Math.sqrt(inf.area) * scale) / Math.cos((lat * Math.PI) / 180);
         const size = Math.min(17, Math.max(11, px / 12));
         if (px < c.name.length * size * 0.65) continue;
         const [x, y] = project(inf.label[0], lat);
@@ -471,6 +472,7 @@
         boxes.push(b);
         const it = make(`country:${c.cc}:${Math.round(size)}`, () => countryLabel(c.cc, inf.label, Math.round(size)));
         it.el.classList.toggle('is-visited', store.isVisited(c.cc));
+        it.el.classList.toggle('is-want', store.isWant(c.cc));
       }
     }
 
@@ -506,7 +508,8 @@
     let [[w, s], [e, n]] = d3.geoBounds({ type: 'GeometryCollection', geometries: inf.main });
     if (w > e) e += 360; // crosses the date line
     const shift = nearest((w + e) / 2) - (w + e) / 2;
-    map.fitBounds([[w + shift, s], [e + shift, n]], { padding: 70, maxZoom: 8, duration: ms(900) });
+    const pad = Math.min(70, wrap.clientWidth * 0.08);
+    map.fitBounds([[w + shift, s], [e + shift, n]], { padding: pad, maxZoom: 8, duration: ms(900) });
   }
 
   function flyToCity(city, minZoom = 6) {
@@ -525,8 +528,17 @@
     get height() {
       return wrap.clientHeight;
     },
+    // Height of the map that isn't covered by the phone sheet.
+    get visibleHeight() {
+      return wrap.clientHeight - inset;
+    },
     screenPoint: project,
     onMove: (fn) => moveHooks.push(fn),
+    setInset(px) {
+      if (px === inset) return;
+      inset = px;
+      if (ready) map.setPadding({ top: 0, left: 0, right: 0, bottom: inset });
+    },
     setSelected(cc) {
       selected = cc;
       drawSelected();
@@ -536,6 +548,7 @@
       focus = city;
       layout();
     },
+    labelPoint: (cc) => info(cc)?.label || null,
     zoomToCountry,
     flyToCity,
     zoomIn: () => map.zoomIn({ duration: ms(300) }),
